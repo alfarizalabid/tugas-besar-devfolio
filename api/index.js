@@ -1,21 +1,33 @@
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const pool = require('./db');
+require("dotenv").config();
+const express = require("express");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
+const pool = require("./db");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get('/api/health', async (req, res) => {
+// Batasi percobaan register/login: maks. 30 permintaan per 15 menit per alamat
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  message: { message: "Terlalu banyak percobaan, coba lagi nanti" },
+});
+
+app.get("/api/health", async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT 1 AS ok');
-    res.json({ status: 'ok', database: rows[0].ok === 1 });
+    const [rows] = await pool.query("SELECT 1 AS ok");
+    res.json({ status: "ok", database: rows[0].ok === 1 });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ status: 'error', message: 'Database tidak terhubung' });
+    res
+      .status(500)
+      .json({ status: "error", message: "Database tidak terhubung" });
   }
 });
+
+app.use("/api/auth", authLimiter, require("./routes/auth"));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server jalan di http://localhost:${PORT}`));
