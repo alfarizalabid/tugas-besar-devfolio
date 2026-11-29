@@ -28,6 +28,8 @@ app.get("/api/health", async (req, res) => {
 });
 
 app.use("/api/auth", authLimiter, require("./routes/auth"));
+app.use("/api/logs", require("./routes/logs"));
+app.use("/api/tags", require("./routes/tags"));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server jalan di http://localhost:${PORT}`));

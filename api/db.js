@@ -8,6 +8,7 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
+  dateStrings: true, // tanggal dikirim sebagai teks "2026-11-29", bukan objek Date
 });
 
 module.exports = pool;
