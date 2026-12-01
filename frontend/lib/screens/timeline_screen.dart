@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../format.dart';
 import '../models/log_entry.dart';
@@ -78,6 +80,19 @@ class _TimelineScreenState extends State<TimelineScreen> {
     _snack('Link disalin: $link');
   }
 
+  Future<void> _openPortfolio() async {
+    if (!kIsWeb) {
+      _snack('Fitur ini tersedia di versi web.');
+      return;
+    }
+    final slug = context.read<AuthProvider>().user!['public_identifier'] as String;
+    final ok = await launchUrl(
+      Uri.parse(publicLink(slug)),
+      webOnlyWindowName: '_blank', // buka di tab baru
+    );
+    if (!ok && mounted) _snack('Tidak dapat membuka portofolio.');
+  }
+
   @override
   Widget build(BuildContext context) {
     final logs = context.watch<LogsProvider>();
@@ -87,6 +102,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
       appBar: AppBar(
         title: Text('Timeline $name'),
         actions: [
+          IconButton(
+            tooltip: 'Lihat portofolio saya',
+            icon: const Icon(Icons.open_in_new),
+            onPressed: _openPortfolio,
+          ),
           IconButton(tooltip: 'Salin link portofolio', icon: const Icon(Icons.link), onPressed: _copyLink),
           IconButton(
             tooltip: 'Keluar',
