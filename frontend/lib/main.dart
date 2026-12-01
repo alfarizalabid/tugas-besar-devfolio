@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
-import 'screens/home_screen.dart';
+import 'providers/logs_provider.dart';
 import 'screens/login_screen.dart';
+import 'screens/timeline_screen.dart';
 
 void main() {
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider()..init(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
+        ChangeNotifierProvider(create: (ctx) => LogsProvider(ctx.read<AuthProvider>())),
+      ],
       child: const DevFolioApp(),
     ),
   );
@@ -30,7 +34,6 @@ class DevFolioApp extends StatelessWidget {
   }
 }
 
-// Menentukan layar awal: tunggu cek token, lalu login atau beranda
 class RootGate extends StatelessWidget {
   const RootGate({super.key});
 
@@ -40,6 +43,6 @@ class RootGate extends StatelessWidget {
     if (!auth.ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return auth.isLoggedIn ? const HomeScreen() : const LoginScreen();
+    return auth.isLoggedIn ? const TimelineScreen() : const LoginScreen();
   }
 }

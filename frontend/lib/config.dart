@@ -7,3 +7,6 @@ String get apiBase {
   }
   return 'http://10.0.2.2:3000/api'; // alamat laptop dilihat dari emulator Android
 }
+
+// Link portofolio publik (di web memakai alamat situs yang sedang dibuka)
+String publicLink(String slug) => kIsWeb ? '${Uri.base.origin}/p/$slug' : '/p/$slug';
