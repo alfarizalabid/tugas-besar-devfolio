@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
 const pool = require("./db");
+const path = require('path');
 
 const app = express();
 app.use(cors());
@@ -31,6 +32,11 @@ app.use("/api/auth", authLimiter, require("./routes/auth"));
 app.use("/api/logs", require("./routes/logs"));
 app.use("/api/tags", require("./routes/tags"));
 app.use('/api/public', require('./routes/public')); // tanpa login
+
+// Menyajikan aplikasi Flutter Web hasil build (folder api/public)
+const publicDir = path.join(__dirname, 'public');
+app.use(express.static(publicDir));
+app.get('/p/:slug', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server jalan di http://localhost:${PORT}`));

@@ -23,7 +23,7 @@ class LogEntry {
         reflection: j['reflection'] as String?,
         durationMinutes: j['duration_minutes'] as int,
         logDate: j['log_date'] as String,
-        isPublic: j['is_public'] as bool,
+        isPublic: (j['is_public'] as bool?) ?? false,
         tags: List<String>.from(j['tags'] ?? const []),
       );
 }
