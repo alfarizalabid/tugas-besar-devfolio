@@ -94,24 +94,35 @@ router.post("/", async (req, res) => {
   }
 });
 
-// GET /api/logs?limit=10&offset=0 : daftar log milik sendiri (terbaru dulu)
-router.get("/", async (req, res) => {
+// GET /api/logs?limit=10&offset=0&tag=flutter,nodejs  (filter tag memakai logika OR)
+router.get('/', async (req, res) => {
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
   const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+  const tags = (req.query.tag || '')
+    .split(',')
+    .map((t) => t.trim().replace(/^#+/, '').toLowerCase())
+    .filter(Boolean);
+
+  let where = 'user_id = ?';
+  const params = [req.user.id];
+  if (tags.length) {
+    where += ` AND id IN (
+      SELECT lt.log_id FROM log_tags lt JOIN tags t ON t.id = lt.tag_id
+       WHERE t.user_id = ? AND t.name IN (?))`;
+    params.push(req.user.id, tags);
+  }
+
   try {
-    const [[{ total }]] = await pool.query(
-      "SELECT COUNT(*) AS total FROM logs WHERE user_id = ?",
-      [req.user.id],
-    );
+    const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total FROM logs WHERE ${where}`, params);
     const [rows] = await pool.query(
-      `SELECT * FROM logs WHERE user_id = ?
+      `SELECT * FROM logs WHERE ${where}
         ORDER BY log_date DESC, created_at DESC, id DESC LIMIT ? OFFSET ?`,
-      [req.user.id, limit, offset],
+      [...params, limit, offset]
     );
     res.json({ data: await attachTags(rows), total, limit, offset });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Terjadi kesalahan pada server" });
+    res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   }
 });
 
@@ -183,6 +194,26 @@ router.delete("/:id", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Terjadi kesalahan pada server" });
+  }
+});
+
+// PATCH /api/logs/:id/visibility  body: { "is_public": true }
+router.patch('/:id/visibility', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(404).json({ message: 'Log tidak ditemukan' });
+  if (typeof (req.body || {}).is_public !== 'boolean') {
+    return res.status(400).json({ message: 'is_public harus true atau false' });
+  }
+  try {
+    const [r] = await pool.query(
+      'UPDATE logs SET is_public = ? WHERE id = ? AND user_id = ?',
+      [req.body.is_public ? 1 : 0, id, req.user.id]
+    );
+    if (r.affectedRows === 0) return res.status(404).json({ message: 'Log tidak ditemukan' });
+    res.json(await getLog(id, req.user.id));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   }
 });
 
