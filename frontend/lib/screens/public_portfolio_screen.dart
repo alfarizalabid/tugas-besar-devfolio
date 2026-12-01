@@ -22,12 +22,29 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
   String _name = '';
   int _totalLogs = 0;
   int _totalMinutes = 0;
+  int _activeDays = 0;
+  String? _firstDate; // "2026-11-03", null jika belum ada log publik
+  String? _lastDate;
   List<Map<String, String>> _availableTags = [];
   final List<String> _selected = []; // nama tag huruf kecil (dipakai untuk query)
   List<LogEntry> _items = [];
   int _total = 0;
 
   bool get _hasMore => _items.length < _total;
+
+  // Panjang periode dalam hari (tanggal awal sampai akhir, inklusif)
+  int get _periodDays {
+    if (_firstDate == null || _lastDate == null) return 0;
+    final a = DateTime.parse(_firstDate!);
+    final b = DateTime.parse(_lastDate!);
+    return b.difference(a).inDays + 1;
+  }
+
+  String get _periodText {
+    if (_firstDate == null || _lastDate == null) return '';
+    if (_firstDate == _lastDate) return formatDate(_firstDate!);
+    return '${formatDate(_firstDate!)} - ${formatDate(_lastDate!)}';
+  }
 
   @override
   void initState() {
@@ -53,10 +70,14 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
       final list = (data['data'] as List)
           .map((e) => LogEntry.fromJson(Map<String, dynamic>.from(e)))
           .toList();
+      final summary = data['summary'] as Map;
       setState(() {
         _name = data['user']['display_name'] as String;
-        _totalLogs = data['summary']['total_logs'] as int;
-        _totalMinutes = data['summary']['total_minutes'] as int;
+        _totalLogs = summary['total_logs'] as int;
+        _totalMinutes = summary['total_minutes'] as int;
+        _activeDays = (summary['active_days'] as int?) ?? 0;
+        _firstDate = summary['first_date'] as String?;
+        _lastDate = summary['last_date'] as String?;
         _availableTags = (data['available_tags'] as List)
             .map((e) => {'name': e['name'] as String, 'display': e['display_name'] as String})
             .toList();
@@ -143,11 +164,29 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
         const SizedBox(height: 4),
         Text(_name, style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: _StatCard(label: 'Total Jam Belajar', value: formatDuration(_totalMinutes))),
-          const SizedBox(width: 12),
-          Expanded(child: _StatCard(label: 'Log Publik', value: '$_totalLogs')),
-        ]),
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: _StatCard(label: 'Total Jam', value: formatDuration(_totalMinutes))),
+            const SizedBox(width: 8),
+            Expanded(child: _StatCard(label: 'Log Publik', value: '$_totalLogs')),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _StatCard(
+                label: 'Hari Aktif',
+                value: '$_activeDays hari',
+                caption: _periodDays > 0 ? 'dari $_periodDays hari periode' : null,
+              ),
+            ),
+          ]),
+        ),
+        if (_firstDate != null) ...[
+          const SizedBox(height: 12),
+          Row(children: [
+            Icon(Icons.date_range, size: 18, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Periode: $_periodText', style: theme.textTheme.bodyMedium)),
+          ]),
+        ],
         if (_availableTags.isNotEmpty) ...[
           const SizedBox(height: 16),
           Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -177,7 +216,7 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
             ),
           )
         else
-          for (final log in _items) _PublicLogCard(log: log),
+          for (final log in _items) _PublicLogCard(key: ValueKey(log.id), log: log),
         if (_hasMore)
           Padding(
             padding: const EdgeInsets.only(top: 16),
@@ -196,7 +235,8 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
 
 class _StatCard extends StatelessWidget {
   final String label, value;
-  const _StatCard({required this.label, required this.value});
+  final String? caption;
+  const _StatCard({required this.label, required this.value, this.caption});
 
   @override
   Widget build(BuildContext context) {
@@ -205,24 +245,84 @@ class _StatCard extends StatelessWidget {
       color: theme.colorScheme.primaryContainer,
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: theme.textTheme.bodySmall),
           const SizedBox(height: 4),
-          Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+          ),
+          if (caption != null) ...[
+            const SizedBox(height: 2),
+            Text(caption!, style: theme.textTheme.bodySmall),
+          ],
         ]),
       ),
     );
   }
 }
 
-class _PublicLogCard extends StatelessWidget {
+class _PublicLogCard extends StatefulWidget {
   final LogEntry log;
-  const _PublicLogCard({required this.log});
+  const _PublicLogCard({super.key, required this.log});
+
+  @override
+  State<_PublicLogCard> createState() => _PublicLogCardState();
+}
+
+class _PublicLogCardState extends State<_PublicLogCard> {
+  static const _collapsedLines = 2;
+  bool _expanded = false;
+
+  // Refleksi: dipotong 2 baris; tombol hanya muncul jika teksnya memang lebih panjang
+  Widget _reflection(BuildContext context, String text) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.bodyMedium;
+
+    return LayoutBuilder(builder: (context, constraints) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        maxLines: _collapsedLines,
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout(maxWidth: constraints.maxWidth);
+      final overflows = painter.didExceedMaxLines;
+
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              text,
+              style: style,
+              maxLines: _expanded ? null : _collapsedLines,
+              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        if (overflows)
+          TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              alignment: Alignment.centerLeft,
+            ),
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(_expanded ? 'Tampilkan lebih sedikit' : 'Baca selengkapnya'),
+          ),
+      ]);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final log = widget.log;
     return Card(
       margin: const EdgeInsets.only(top: 12),
       child: Padding(
@@ -233,7 +333,7 @@ class _PublicLogCard extends StatelessWidget {
           Text('${formatDate(log.logDate)} · ${formatDuration(log.durationMinutes)}', style: theme.textTheme.bodySmall),
           if (log.reflection != null && log.reflection!.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(log.reflection!),
+            _reflection(context, log.reflection!),
           ],
           if (log.tags.isNotEmpty) ...[
             const SizedBox(height: 8),
