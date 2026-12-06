@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../config.dart';
 import '../format.dart';
 import '../models/log_entry.dart';
 import '../providers/auth_provider.dart';
 import '../providers/logs_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/brand_mark.dart';
+import '../widgets/timeline_widgets.dart';
 import 'log_form_screen.dart';
 
 class TimelineScreen extends StatefulWidget {
@@ -42,18 +45,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
   void _snack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
-  void _openForm([LogEntry? log]) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => LogFormScreen(log: log)));
+  void _openForm([LogEntry? log]) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => LogFormScreen(log: log)));
 
   Future<void> _delete(LogEntry log) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.delete_outline),
         title: const Text('Hapus log?'),
         content: Text('"${log.title}" akan dihapus permanen.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Hapus')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
         ],
       ),
     );
@@ -74,7 +85,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   void _copyLink() {
-    final slug = context.read<AuthProvider>().user!['public_identifier'] as String;
+    final slug =
+        context.read<AuthProvider>().user!['public_identifier'] as String;
     final link = publicLink(slug);
     Clipboard.setData(ClipboardData(text: link));
     _snack('Link disalin: $link');
@@ -85,7 +97,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
       _snack('Fitur ini tersedia di versi web.');
       return;
     }
-    final slug = context.read<AuthProvider>().user!['public_identifier'] as String;
+    final slug =
+        context.read<AuthProvider>().user!['public_identifier'] as String;
     final ok = await launchUrl(
       Uri.parse(publicLink(slug)),
       webOnlyWindowName: '_blank', // buka di tab baru
@@ -100,14 +113,26 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Timeline $name'),
+        title: Row(
+          children: [
+            const BrandMark(size: 30),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text('Timeline $name', overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Lihat portofolio saya',
             icon: const Icon(Icons.open_in_new),
             onPressed: _openPortfolio,
           ),
-          IconButton(tooltip: 'Salin link portofolio', icon: const Icon(Icons.link), onPressed: _copyLink),
+          IconButton(
+            tooltip: 'Salin link portofolio',
+            icon: const Icon(Icons.link),
+            onPressed: _copyLink,
+          ),
           IconButton(
             tooltip: 'Keluar',
             icon: const Icon(Icons.logout),
@@ -130,82 +155,143 @@ class _TimelineScreenState extends State<TimelineScreen> {
   }
 
   Widget _body(LogsProvider logs) {
+    final theme = Theme.of(context);
     if (logs.loading) return const Center(child: CircularProgressIndicator());
     if (logs.error != null && logs.items.isEmpty) {
       return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(logs.error!),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: () => logs.refresh(), child: const Text('Coba lagi')),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 48,
+              color: theme.colorScheme.outline,
+            ),
+            const SizedBox(height: 12),
+            Text(logs.error!),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => logs.refresh(),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba lagi'),
+            ),
+          ],
+        ),
       );
     }
-    return Column(children: [
-      if (logs.allTags.isNotEmpty)
-        SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            children: [
-              for (final t in logs.allTags)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text('#$t'),
-                    selected: logs.selectedTags.any((s) => s.toLowerCase() == t.toLowerCase()),
-                    onSelected: (_) => logs.toggleTag(t),
+    return Column(
+      children: [
+        if (logs.allTags.isNotEmpty)
+          SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              children: [
+                for (final t in logs.allTags)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: Text('#$t'),
+                      selected: logs.selectedTags.any(
+                        (s) => s.toLowerCase() == t.toLowerCase(),
+                      ),
+                      onSelected: (_) => logs.toggleTag(t),
+                    ),
                   ),
-                ),
-              if (logs.selectedTags.isNotEmpty)
-                TextButton(onPressed: logs.clearFilter, child: const Text('Hapus filter')),
-            ],
+                if (logs.selectedTags.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: logs.clearFilter,
+                    icon: const Icon(Icons.filter_alt_off_outlined, size: 18),
+                    label: const Text('Hapus filter'),
+                  ),
+              ],
+            ),
           ),
-        ),
-      Expanded(
-        child: RefreshIndicator(
-          onRefresh: () => logs.refresh(),
-          child: logs.items.isEmpty
-              ? ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    const SizedBox(height: 120),
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          logs.selectedTags.isEmpty
-                              ? 'Belum ada log. Tekan "Log baru" untuk mencatat progres belajar pertama Anda.'
-                              : 'Tidak ada log dengan tag ini.',
-                          textAlign: TextAlign.center,
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => logs.refresh(),
+            child: logs.items.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      const SizedBox(height: 100),
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            children: [
+                              CircleAvatar(
+                                radius: 36,
+                                backgroundColor:
+                                    theme.colorScheme.primaryContainer,
+                                child: Icon(
+                                  logs.selectedTags.isEmpty
+                                      ? Icons.edit_note
+                                      : Icons.filter_alt_off_outlined,
+                                  size: 36,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                logs.selectedTags.isEmpty
+                                    ? 'Belum ada log. Tekan "Log baru" untuk mencatat progres belajar pertama Anda.'
+                                    : 'Tidak ada log dengan tag ini.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                )
-              : ListView.builder(
-                  controller: _scroll,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 96),
-                  itemCount: logs.items.length + (logs.hasMore ? 1 : 0),
-                  itemBuilder: (context, i) {
-                    if (i >= logs.items.length) {
-                      return const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    return _LogCard(
-                      log: logs.items[i],
-                      onEdit: () => _openForm(logs.items[i]),
-                      onDelete: () => _delete(logs.items[i]),
-                      onTogglePublic: (v) => _togglePublic(logs.items[i], v),
-                    );
-                  },
-                ),
+                    ],
+                  )
+                : ListView(
+                    controller: _scroll,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                    children: [
+                      ...buildTimeline(
+                        logs: logs.items,
+                        continues: logs.hasMore,
+                        cardBuilder: (log) => _LogCard(
+                          key: ValueKey(log.id),
+                          log: log,
+                          onEdit: () => _openForm(log),
+                          onDelete: () => _delete(log),
+                          onTogglePublic: (v) => _togglePublic(log, v),
+                        ),
+                      ),
+                      if (logs.hasMore)
+                        const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Center(child: CircularProgressIndicator()),
+                        ),
+                    ],
+                  ),
+          ),
         ),
-      ),
-    ]);
+      ],
+    );
+  }
+}
+
+class _Meta extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _Meta({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 4),
+        Text(text, style: theme.textTheme.bodySmall),
+      ],
+    );
   }
 }
 
@@ -213,49 +299,116 @@ class _LogCard extends StatelessWidget {
   final LogEntry log;
   final VoidCallback onEdit, onDelete;
   final ValueChanged<bool> onTogglePublic;
-  const _LogCard({required this.log, required this.onEdit, required this.onDelete, required this.onTogglePublic});
+  const _LogCard({
+    super.key,
+    required this.log,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onTogglePublic,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final statusColor = log.isPublic
+        ? theme.colorScheme.primary
+        : theme.colorScheme.outline;
     return Card(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      margin: const EdgeInsets.only(top: 12),
       child: InkWell(
         onTap: onEdit,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text(log.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-              ),
-              PopupMenuButton<String>(
-                onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Ubah')),
-                  PopupMenuItem(value: 'delete', child: Text('Hapus')),
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      log.title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    onSelected: (v) => v == 'edit' ? onEdit() : onDelete(),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: ListTile(
+                          leading: Icon(Icons.edit_outlined),
+                          title: Text('Ubah'),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: ListTile(
+                          leading: Icon(Icons.delete_outline),
+                          title: Text('Hapus'),
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
-            ]),
-            Text('${formatDate(log.logDate)} · ${formatDuration(log.durationMinutes)}',
-                style: theme.textTheme.bodySmall),
-            if (log.reflection != null && log.reflection!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(log.reflection!, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  _Meta(
+                    icon: Icons.calendar_today_outlined,
+                    text: formatDate(log.logDate),
+                  ),
+                  _Meta(
+                    icon: Icons.schedule,
+                    text: formatDuration(log.durationMinutes),
+                  ),
+                ],
+              ),
+              if (log.reflection != null && log.reflection!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  log.reflection!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              if (log.tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 0,
+                  children: [
+                    for (final t in log.tags)
+                      Chip(
+                        label: Text('#$t'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ],
+              Row(
+                children: [
+                  Switch(value: log.isPublic, onChanged: onTogglePublic),
+                  Icon(
+                    log.isPublic ? Icons.public : Icons.lock_outline,
+                    size: 16,
+                    color: statusColor,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    log.isPublic ? 'Publik' : 'Privat',
+                    style: TextStyle(color: statusColor),
+                  ),
+                ],
+              ),
             ],
-            if (log.tags.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(spacing: 6, runSpacing: 0, children: [
-                for (final t in log.tags)
-                  Chip(label: Text('#$t'), visualDensity: VisualDensity.compact),
-              ]),
-            ],
-            Row(children: [
-              Switch(value: log.isPublic, onChanged: onTogglePublic),
-              Text(log.isPublic ? 'Publik' : 'Privat'),
-            ]),
-          ]),
+          ),
         ),
       ),
     );

@@ -6,7 +6,11 @@ import 'providers/auth_provider.dart';
 import 'providers/logs_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/public_portfolio_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/timeline_screen.dart';
+
+// Lama splash minimal ditampilkan saat aplikasi dibuka
+const _splashDuration = Duration(milliseconds: 1800);
 
 void main() {
   if (kIsWeb) usePathUrlStrategy();
@@ -42,7 +46,37 @@ class DevFolioApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
         useMaterial3: true,
       ),
-      home: slug != null ? PublicPortfolioScreen(slug: slug) : const RootGate(),
+      // Halaman publik (dosen/rekruter) langsung tampil tanpa splash
+      home: slug != null ? PublicPortfolioScreen(slug: slug) : const SplashGate(),
+    );
+  }
+}
+
+// Menampilkan splash minimal beberapa detik, lalu masuk ke login atau timeline
+class SplashGate extends StatefulWidget {
+  const SplashGate({super.key});
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool _minTimePassed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(_splashDuration, () {
+      if (mounted) setState(() => _minTimePassed = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final authReady = context.watch<AuthProvider>().ready;
+    final done = _minTimePassed && authReady;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 500),
+      child: done ? const RootGate(key: ValueKey('root')) : const SplashScreen(key: ValueKey('splash')),
     );
   }
 }
