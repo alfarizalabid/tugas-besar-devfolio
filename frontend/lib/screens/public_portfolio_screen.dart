@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config.dart';
 import '../format.dart';
 import '../models/log_entry.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/consistency_heatmap.dart';
+import '../widgets/qr_dialog.dart';
 import '../widgets/timeline_widgets.dart';
 
 class PublicPortfolioScreen extends StatefulWidget {
@@ -196,6 +198,18 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
             ),
           ),
           centerTitle: true,
+          actions: [
+            IconButton(
+              tooltip: 'Kode QR portofolio',
+              icon: const Icon(Icons.qr_code_2),
+              onPressed: () => showPortfolioQr(
+                context,
+                publicLink(widget.slug),
+                name: _name,
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           title: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
