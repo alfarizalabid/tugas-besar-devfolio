@@ -10,3 +10,7 @@ String get apiBase {
 
 // Link portofolio publik (di web memakai alamat situs yang sedang dibuka)
 String publicLink(String slug) => kIsWeb ? '${Uri.base.origin}/p/$slug' : '/p/$slug';
+
+// Slug portofolio yang dibuka tombol "Lihat contoh portofolio" di beranda.
+// Isi dengan slug akun Anda (contoh: 'ahmad-rizky'). Kosongkan untuk menyembunyikan tombol.
+const String demoPortfolioSlug = 'Nino';

@@ -34,6 +34,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await context.read<AuthProvider>().login(_email.text.trim(), _password.text);
+      // Tutup layar login; gerbang utama otomatis menampilkan timeline
+      if (mounted) {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -45,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
+      appBar: AppBar(surfaceTintColor: Colors.transparent),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

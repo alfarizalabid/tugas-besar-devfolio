@@ -4,7 +4,7 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/logs_provider.dart';
-import 'screens/login_screen.dart';
+import 'screens/landing_screen.dart';
 import 'screens/public_portfolio_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/timeline_screen.dart';
@@ -52,7 +52,7 @@ class DevFolioApp extends StatelessWidget {
   }
 }
 
-// Menampilkan splash minimal beberapa detik, lalu masuk ke login atau timeline
+// Menampilkan splash minimal beberapa detik, lalu masuk ke beranda atau timeline
 class SplashGate extends StatefulWidget {
   const SplashGate({super.key});
   @override
@@ -81,6 +81,7 @@ class _SplashGateState extends State<SplashGate> {
   }
 }
 
+// Sudah login: timeline. Belum login: beranda (dari sana ke Masuk atau Daftar)
 class RootGate extends StatelessWidget {
   const RootGate({super.key});
 
@@ -90,6 +91,6 @@ class RootGate extends StatelessWidget {
     if (!auth.ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    return auth.isLoggedIn ? const TimelineScreen() : const LoginScreen();
+    return auth.isLoggedIn ? const TimelineScreen() : const LandingScreen();
   }
 }
