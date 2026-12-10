@@ -11,8 +11,10 @@ import '../providers/logs_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/qr_dialog.dart';
+import '../widgets/theme_toggle.dart';
 import '../widgets/timeline_widgets.dart';
 import 'log_form_screen.dart';
+import 'profile_screen.dart';
 
 class TimelineScreen extends StatefulWidget {
   const TimelineScreen({super.key});
@@ -90,6 +92,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
     showPortfolioQr(context, publicLink(slug), name: auth.user!['display_name'] as String?);
   }
 
+  void _openProfile() => Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+
   Future<void> _openPortfolio() async {
     if (!kIsWeb) {
       _snack('Fitur ini tersedia di versi web.');
@@ -116,13 +121,43 @@ class _TimelineScreenState extends State<TimelineScreen> {
           Flexible(child: Text('Timeline $name', overflow: TextOverflow.ellipsis)),
         ]),
         actions: [
+          const ThemeToggleButton(),
           IconButton(
             tooltip: 'Lihat portofolio saya',
             icon: const Icon(Icons.open_in_new),
             onPressed: _openPortfolio,
           ),
-          IconButton(tooltip: 'Salin link portofolio', icon: const Icon(Icons.link), onPressed: _copyLink),
-          IconButton(tooltip: 'Kode QR portofolio', icon: const Icon(Icons.qr_code_2), onPressed: _showQr),
+          PopupMenuButton<String>(
+            tooltip: 'Profil dan bagikan',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (v) {
+              switch (v) {
+                case 'profile':
+                  _openProfile();
+                  break;
+                case 'link':
+                  _copyLink();
+                  break;
+                case 'qr':
+                  _showQr();
+                  break;
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'profile',
+                child: ListTile(leading: Icon(Icons.person_outline), title: Text('Profil publik'), contentPadding: EdgeInsets.zero),
+              ),
+              PopupMenuItem(
+                value: 'link',
+                child: ListTile(leading: Icon(Icons.link), title: Text('Salin link portofolio'), contentPadding: EdgeInsets.zero),
+              ),
+              PopupMenuItem(
+                value: 'qr',
+                child: ListTile(leading: Icon(Icons.qr_code_2), title: Text('Kode QR portofolio'), contentPadding: EdgeInsets.zero),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: 'Keluar',
             icon: const Icon(Icons.logout),

@@ -43,8 +43,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = Color.lerp(scheme.primary, Colors.black, 0.45)!;
+    final dark = Color.lerp(kBrandColor, Colors.black, 0.45)!; // warna tetap pada tema terang dan gelap
 
     return Scaffold(
       body: Container(
@@ -54,7 +53,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [scheme.primary, dark],
+            colors: [kBrandColor, dark],
           ),
         ),
         child: Stack(children: [

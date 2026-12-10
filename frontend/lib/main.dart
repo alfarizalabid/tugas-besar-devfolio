@@ -4,19 +4,28 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/logs_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/landing_screen.dart';
 import 'screens/public_portfolio_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/timeline_screen.dart';
+import 'widgets/brand_mark.dart';
 
 // Lama splash minimal ditampilkan saat aplikasi dibuka
 const _splashDuration = Duration(milliseconds: 1800);
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) usePathUrlStrategy();
+
+  // Muat pilihan tema lebih dulu agar tampilan pertama sudah memakai tema yang benar
+  final themeProvider = ThemeProvider();
+  await themeProvider.init();
+
   runApp(
     MultiProvider(
       providers: [
+        ChangeNotifierProvider.value(value: themeProvider),
         ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
         ChangeNotifierProvider(create: (ctx) => LogsProvider(ctx.read<AuthProvider>())),
       ],
@@ -33,19 +42,24 @@ String? _publicSlug() {
   return null;
 }
 
+ThemeData _buildTheme(Brightness brightness) => ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: kBrandColor, brightness: brightness),
+      useMaterial3: true,
+    );
+
 class DevFolioApp extends StatelessWidget {
   const DevFolioApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     final slug = _publicSlug();
+    final mode = context.watch<ThemeProvider>().mode;
     return MaterialApp(
       title: 'DevFolio',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
-        useMaterial3: true,
-      ),
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
+      themeMode: mode,
       // Halaman publik (dosen/rekruter) langsung tampil tanpa splash
       home: slug != null ? PublicPortfolioScreen(slug: slug) : const SplashGate(),
     );

@@ -61,7 +61,7 @@ router.get('/:identifier', async (req, res) => {
 
   try {
     const [users] = await pool.query(
-      'SELECT id, display_name, public_identifier FROM users WHERE public_identifier = ?',
+      'SELECT id, display_name, public_identifier, bio, github_url, linkedin_url, open_to_internship FROM users WHERE public_identifier = ?',
       [identifier]
     );
     if (users.length === 0) return res.status(404).json({ message: 'Portofolio tidak ditemukan' });
@@ -118,6 +118,12 @@ router.get('/:identifier', async (req, res) => {
 
     res.json({
       user: { display_name: user.display_name, public_identifier: user.public_identifier },
+      profile: {
+        bio: user.bio || null,
+        github_url: user.github_url || null,
+        linkedin_url: user.linkedin_url || null,
+        open_to_internship: !!user.open_to_internship,
+      },
       summary: {
         total_logs: Number(sum.total_logs),
         total_minutes: Number(sum.total_minutes),

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+// Warna merek DevFolio. Tetap sama pada tema terang dan gelap agar logo konsisten.
+const Color kBrandColor = Color(0xFF2563EB);
+
 // Logo DevFolio: kotak membulat dengan simbol kode "</>"
 class BrandMark extends StatelessWidget {
   final double size;
@@ -8,8 +11,7 @@ class BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final end = Color.lerp(scheme.primary, Colors.cyan, 0.4)!;
+    final end = Color.lerp(kBrandColor, Colors.cyan, 0.4)!;
     return Container(
       width: size,
       height: size,
@@ -20,12 +22,12 @@ class BrandMark extends StatelessWidget {
             : LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [scheme.primary, end],
+                colors: [kBrandColor, end],
               ),
         borderRadius: BorderRadius.circular(size * 0.28),
         boxShadow: [
           BoxShadow(
-            color: scheme.primary.withAlpha(70),
+            color: kBrandColor.withAlpha(70),
             blurRadius: size * 0.3,
             offset: Offset(0, size * 0.1),
           ),
@@ -34,7 +36,7 @@ class BrandMark extends StatelessWidget {
       child: Icon(
         Icons.code_rounded,
         size: size * 0.56,
-        color: inverted ? scheme.primary : Colors.white,
+        color: inverted ? kBrandColor : Colors.white,
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/theme_toggle.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
@@ -204,6 +205,7 @@ class _TopBar extends StatelessWidget {
         const SizedBox(width: 10),
         Text('DevFolio', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
         const Spacer(),
+        const ThemeToggleButton(),
         TextButton(onPressed: onLogin, child: const Text('Masuk')),
         const SizedBox(width: 4),
         FilledButton(onPressed: onRegister, child: const Text('Daftar')),
