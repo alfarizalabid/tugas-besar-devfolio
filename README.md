@@ -1,2 +1,2 @@
 Devfolio Project
-Aplikasi portofolio developer 
+Aplikasi portofolio developer

@@ -16,7 +16,7 @@ class LogFormScreen extends StatefulWidget {
 class _LogFormScreenState extends State<LogFormScreen> {
   static const _maxTags = 5;
   final _form = GlobalKey<FormState>();
-  late final TextEditingController _title, _reflection, _hours, _minutes;
+  late final TextEditingController _title, _reflection, _evidence, _hours, _minutes;
   final _tagCtrl = TextEditingController();
   late DateTime _date;
   late List<String> _tags;
@@ -29,6 +29,7 @@ class _LogFormScreenState extends State<LogFormScreen> {
     final l = widget.log;
     _title = TextEditingController(text: l?.title ?? '');
     _reflection = TextEditingController(text: l?.reflection ?? '');
+    _evidence = TextEditingController(text: l?.evidenceUrl ?? '');
     _hours = TextEditingController(text: l == null ? '0' : '${l.durationMinutes ~/ 60}');
     _minutes = TextEditingController(text: l == null ? '30' : '${l.durationMinutes % 60}');
     final now = DateTime.now();
@@ -40,6 +41,7 @@ class _LogFormScreenState extends State<LogFormScreen> {
   void dispose() {
     _title.dispose();
     _reflection.dispose();
+    _evidence.dispose();
     _hours.dispose();
     _minutes.dispose();
     _tagCtrl.dispose();
@@ -97,6 +99,7 @@ class _LogFormScreenState extends State<LogFormScreen> {
       await context.read<LogsProvider>().save({
         'title': _title.text.trim(),
         'reflection': _reflection.text.trim(),
+        'evidence_url': _evidence.text.trim(),
         'duration_minutes': minutes,
         'log_date': toIso(_date),
         'tags': _tags,
@@ -112,6 +115,13 @@ class _LogFormScreenState extends State<LogFormScreen> {
   String? _numValidator(String? v, int max, String label) {
     final n = int.tryParse((v ?? '').trim());
     if (n == null || n < 0 || n > max) return '$label 0-$max';
+    return null;
+  }
+
+  String? _evidenceValidator(String? v) {
+    final t = (v ?? '').trim();
+    if (t.isEmpty) return null;
+    if (t.contains(' ') || !t.contains('.')) return 'Isi dengan alamat tautan yang valid';
     return null;
   }
 
@@ -149,6 +159,19 @@ class _LogFormScreenState extends State<LogFormScreen> {
                       labelText: 'Refleksi (opsional)', alignLabelWithHint: true, border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 8),
+                TextFormField(
+                  controller: _evidence,
+                  keyboardType: TextInputType.url,
+                  decoration: const InputDecoration(
+                    labelText: 'Tautan bukti (opsional)',
+                    hintText: 'github.com/nama/repo, alamat demo, atau artikel',
+                    helperText: 'Dosen dan rekruter dapat membukanya jika log ini publik',
+                    prefixIcon: Icon(Icons.link),
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: _evidenceValidator,
+                ),
+                const SizedBox(height: 16),
                 Row(children: [
                   Expanded(
                     child: TextFormField(

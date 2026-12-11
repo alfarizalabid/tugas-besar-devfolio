@@ -1,7 +1,7 @@
-const express = require("express");
-const pool = require("../db");
-const auth = require("../middleware/auth");
-const { validateLog } = require("../utils/validate");
+const express = require('express');
+const pool = require('../db');
+const auth = require('../middleware/auth');
+const { validateLog } = require('../utils/validate');
 
 const router = express.Router();
 router.use(auth); // semua rute di file ini wajib login
@@ -11,6 +11,7 @@ function formatLog(row, tags) {
     id: row.id,
     title: row.title,
     reflection: row.reflection,
+    evidence_url: row.evidence_url || null,
     duration_minutes: row.duration_minutes,
     log_date: row.log_date,
     is_public: !!row.is_public,
@@ -28,7 +29,7 @@ async function attachTags(rows) {
     `SELECT lt.log_id, t.display_name
        FROM log_tags lt JOIN tags t ON t.id = lt.tag_id
       WHERE lt.log_id IN (?) ORDER BY t.display_name`,
-    [ids],
+    [ids]
   );
   const map = {};
   tagRows.forEach((r) => {
@@ -39,10 +40,7 @@ async function attachTags(rows) {
 
 // Mengambil satu log milik pengguna (null jika bukan miliknya / tidak ada)
 async function getLog(id, userId) {
-  const [rows] = await pool.query(
-    "SELECT * FROM logs WHERE id = ? AND user_id = ?",
-    [id, userId],
-  );
+  const [rows] = await pool.query('SELECT * FROM logs WHERE id = ? AND user_id = ?', [id, userId]);
   if (rows.length === 0) return null;
   return (await attachTags(rows))[0];
 }
@@ -53,19 +51,16 @@ async function saveTags(conn, userId, logId, tags) {
     const [r] = await conn.query(
       `INSERT INTO tags (user_id, name, display_name) VALUES (?, ?, ?)
        ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`,
-      [userId, t.name, t.display],
+      [userId, t.name, t.display]
     );
-    await conn.query("INSERT INTO log_tags (log_id, tag_id) VALUES (?, ?)", [
-      logId,
-      r.insertId,
-    ]);
+    await conn.query('INSERT INTO log_tags (log_id, tag_id) VALUES (?, ?)', [logId, r.insertId]);
   }
 }
 
 const parseId = (v) => (/^\d+$/.test(v) ? parseInt(v, 10) : null);
 
 // POST /api/logs : buat log baru (selalu privat)
-router.post("/", async (req, res) => {
+router.post('/', async (req, res) => {
   const { error, value } = validateLog(req.body);
   if (error) return res.status(400).json({ message: error });
 
@@ -73,14 +68,9 @@ router.post("/", async (req, res) => {
   try {
     await conn.beginTransaction();
     const [r] = await conn.query(
-      "INSERT INTO logs (user_id, title, reflection, duration_minutes, log_date) VALUES (?, ?, ?, ?, ?)",
-      [
-        req.user.id,
-        value.title,
-        value.reflection,
-        value.duration_minutes,
-        value.log_date,
-      ],
+      `INSERT INTO logs (user_id, title, reflection, evidence_url, duration_minutes, log_date)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [req.user.id, value.title, value.reflection, value.evidence_url, value.duration_minutes, value.log_date]
     );
     await saveTags(conn, req.user.id, r.insertId, value.tags);
     await conn.commit();
@@ -88,7 +78,7 @@ router.post("/", async (req, res) => {
   } catch (err) {
     await conn.rollback();
     console.error(err);
-    res.status(500).json({ message: "Terjadi kesalahan pada server" });
+    res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   } finally {
     conn.release();
   }
@@ -127,23 +117,23 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/logs/:id
-router.get("/:id", async (req, res) => {
+router.get('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return res.status(404).json({ message: "Log tidak ditemukan" });
+  if (!id) return res.status(404).json({ message: 'Log tidak ditemukan' });
   try {
     const log = await getLog(id, req.user.id);
-    if (!log) return res.status(404).json({ message: "Log tidak ditemukan" });
+    if (!log) return res.status(404).json({ message: 'Log tidak ditemukan' });
     res.json(log);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Terjadi kesalahan pada server" });
+    res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   }
 });
 
 // PUT /api/logs/:id : ubah log (semua field dikirim ulang)
-router.put("/:id", async (req, res) => {
+router.put('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return res.status(404).json({ message: "Log tidak ditemukan" });
+  if (!id) return res.status(404).json({ message: 'Log tidak ditemukan' });
   const { error, value } = validateLog(req.body);
   if (error) return res.status(400).json({ message: error });
 
@@ -151,49 +141,38 @@ router.put("/:id", async (req, res) => {
   try {
     await conn.beginTransaction();
     const [r] = await conn.query(
-      `UPDATE logs SET title = ?, reflection = ?, duration_minutes = ?, log_date = ?
+      `UPDATE logs SET title = ?, reflection = ?, evidence_url = ?, duration_minutes = ?, log_date = ?
         WHERE id = ? AND user_id = ?`,
-      [
-        value.title,
-        value.reflection,
-        value.duration_minutes,
-        value.log_date,
-        id,
-        req.user.id,
-      ],
+      [value.title, value.reflection, value.evidence_url, value.duration_minutes, value.log_date, id, req.user.id]
     );
     if (r.affectedRows === 0) {
       await conn.rollback();
-      return res.status(404).json({ message: "Log tidak ditemukan" });
+      return res.status(404).json({ message: 'Log tidak ditemukan' });
     }
-    await conn.query("DELETE FROM log_tags WHERE log_id = ?", [id]);
+    await conn.query('DELETE FROM log_tags WHERE log_id = ?', [id]);
     await saveTags(conn, req.user.id, id, value.tags);
     await conn.commit();
     res.json(await getLog(id, req.user.id));
   } catch (err) {
     await conn.rollback();
     console.error(err);
-    res.status(500).json({ message: "Terjadi kesalahan pada server" });
+    res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   } finally {
     conn.release();
   }
 });
 
 // DELETE /api/logs/:id : hapus permanen
-router.delete("/:id", async (req, res) => {
+router.delete('/:id', async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return res.status(404).json({ message: "Log tidak ditemukan" });
+  if (!id) return res.status(404).json({ message: 'Log tidak ditemukan' });
   try {
-    const [r] = await pool.query(
-      "DELETE FROM logs WHERE id = ? AND user_id = ?",
-      [id, req.user.id],
-    );
-    if (r.affectedRows === 0)
-      return res.status(404).json({ message: "Log tidak ditemukan" });
-    res.json({ message: "Log dihapus" });
+    const [r] = await pool.query('DELETE FROM logs WHERE id = ? AND user_id = ?', [id, req.user.id]);
+    if (r.affectedRows === 0) return res.status(404).json({ message: 'Log tidak ditemukan' });
+    res.json({ message: 'Log dihapus' });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Terjadi kesalahan pada server" });
+    res.status(500).json({ message: 'Terjadi kesalahan pada server' });
   }
 });
 

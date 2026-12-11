@@ -4,12 +4,15 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../format.dart';
+import '../models/achievements.dart';
 import '../models/log_entry.dart';
 import '../models/profile.dart';
 import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/achievements_card.dart';
 import '../widgets/consistency_heatmap.dart';
+import '../widgets/evidence_link.dart';
 import '../widgets/qr_dialog.dart';
 import '../widgets/theme_toggle.dart';
 import '../widgets/timeline_widgets.dart';
@@ -33,6 +36,7 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
 
   String _name = '';
   Profile _profile = const Profile();
+  Achievements? _achievements;
   int _totalLogs = 0;
   int _totalMinutes = 0;
   int _activeDays = 0;
@@ -124,6 +128,8 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
       final summary = data['summary'] as Map;
       setState(() {
         _name = data['user']['display_name'] as String;
+        final ach = data['achievements'];
+        _achievements = ach is Map ? Achievements.fromJson(Map<String, dynamic>.from(ach)) : null;
         _profile = Profile.fromJson(Map<String, dynamic>.from((data['profile'] as Map?) ?? const {}));
         _totalLogs = summary['total_logs'] as int;
         _totalMinutes = summary['total_minutes'] as int;
@@ -324,6 +330,10 @@ class _PublicPortfolioScreenState extends State<PublicPortfolioScreen> {
             const SizedBox(width: 8),
             Expanded(child: Text('Periode: $_periodText', style: theme.textTheme.bodyMedium)),
           ]),
+        ],
+        if (_achievements != null && _achievements!.hasPublicContent) ...[
+          const SizedBox(height: 16),
+          AchievementsCard(data: _achievements!, owner: false),
         ],
         if (_heatFrom != null && _heatTo != null && _totalLogs > 0) ...[
           const SizedBox(height: 16),
@@ -546,6 +556,10 @@ class _PublicLogCardState extends State<_PublicLogCard> {
             Wrap(spacing: 6, children: [
               for (final t in log.tags) Chip(label: Text('#$t'), visualDensity: VisualDensity.compact),
             ]),
+          ],
+          if (log.evidenceUrl != null) ...[
+            const SizedBox(height: 8),
+            EvidenceLink(url: log.evidenceUrl!),
           ],
         ]),
       ),

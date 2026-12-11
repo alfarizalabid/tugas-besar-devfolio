@@ -1,4 +1,5 @@
 const MAX_TAGS = 5;
+const MAX_URL = 255;
 
 const pad = (n) => String(n).padStart(2, '0');
 const toDateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -14,6 +15,48 @@ function isValidDate(str) {
   const [y, m, d] = str.split('-').map(Number);
   const dt = new Date(y, m - 1, d);
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
+
+// Alamat IP privat atau loopback tidak bisa dibuka orang lain
+function isPrivateIp(host) {
+  const m = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!m) return false;
+  const a = Number(m[1]);
+  const b = Number(m[2]);
+  return (
+    a === 0 || a === 10 || a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 192 && b === 168) ||
+    (a === 172 && b >= 16 && b <= 31)
+  );
+}
+
+// Tautan bukti: repositori, demo, atau artikel. Hanya http/https ke alamat publik.
+// Mengembalikan { value } (null jika kosong) atau { error }.
+function normalizeEvidenceUrl(raw) {
+  if (raw === undefined || raw === null) return { value: null };
+  if (typeof raw !== 'string') return { error: 'Tautan bukti harus berupa teks' };
+  let text = raw.trim();
+  if (text === '') return { value: null };
+  if (!/^https?:\/\//i.test(text)) text = 'https://' + text;
+
+  let url;
+  try {
+    url = new URL(text);
+  } catch (err) {
+    return { error: 'Tautan bukti tidak valid' };
+  }
+
+  if (url.username || url.password) {
+    return { error: 'Tautan bukti tidak boleh memuat nama pengguna atau kata sandi' };
+  }
+  const host = url.hostname.toLowerCase();
+  if (!host.includes('.') || host === 'localhost' || isPrivateIp(host)) {
+    return { error: 'Tautan bukti harus berupa alamat publik yang bisa dibuka orang lain' };
+  }
+  const value = url.href;
+  if (value.length > MAX_URL) return { error: `Tautan bukti maksimal ${MAX_URL} karakter` };
+  return { value };
 }
 
 // Mengembalikan { error } atau { value }
@@ -33,6 +76,10 @@ function validateLog(body) {
     if (reflection.length > 2000) return { error: 'Refleksi maksimal 2.000 karakter' };
     if (reflection === '') reflection = null;
   }
+
+  // Tautan bukti (opsional)
+  const evidence = normalizeEvidenceUrl(b.evidence_url);
+  if (evidence.error) return { error: evidence.error };
 
   // Durasi (dalam menit)
   const duration = b.duration_minutes;
@@ -66,7 +113,16 @@ function validateLog(body) {
   }
   if (tags.length > MAX_TAGS) return { error: `Maksimal ${MAX_TAGS} tag per log` };
 
-  return { value: { title, reflection, duration_minutes: duration, log_date: logDate, tags } };
+  return {
+    value: {
+      title,
+      reflection,
+      evidence_url: evidence.value,
+      duration_minutes: duration,
+      log_date: logDate,
+      tags,
+    },
+  };
 }
 
 module.exports = { validateLog };

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS logs (
   user_id INT NOT NULL,
   title VARCHAR(120) NOT NULL,
   reflection TEXT NULL,
+  evidence_url VARCHAR(255) NULL,
   duration_minutes INT NOT NULL,
   log_date DATE NOT NULL,
   is_public TINYINT(1) NOT NULL DEFAULT 0,

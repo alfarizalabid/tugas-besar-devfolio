@@ -9,7 +9,9 @@ import '../models/log_entry.dart';
 import '../providers/auth_provider.dart';
 import '../providers/logs_provider.dart';
 import '../services/api_service.dart';
+import '../widgets/achievements_card.dart';
 import '../widgets/brand_mark.dart';
+import '../widgets/evidence_link.dart';
 import '../widgets/qr_dialog.dart';
 import '../widgets/theme_toggle.dart';
 import '../widgets/timeline_widgets.dart';
@@ -261,6 +263,11 @@ class _TimelineScreenState extends State<TimelineScreen> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
                   children: [
+                    if (logs.achievements != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: AchievementsCard(data: logs.achievements!, owner: true),
+                      ),
                     ...buildTimeline(
                       logs: logs.items,
                       continues: logs.hasMore,
@@ -357,6 +364,10 @@ class _LogCard extends StatelessWidget {
                 for (final t in log.tags)
                   Chip(label: Text('#$t'), visualDensity: VisualDensity.compact),
               ]),
+            ],
+            if (log.evidenceUrl != null) ...[
+              const SizedBox(height: 8),
+              EvidenceLink(url: log.evidenceUrl!),
             ],
             Row(children: [
               Switch(value: log.isPublic, onChanged: onTogglePublic),
