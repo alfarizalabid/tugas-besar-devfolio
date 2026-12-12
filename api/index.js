@@ -30,6 +30,7 @@ app.use('/api/auth', authLimiter, require('./routes/auth'));
 app.use('/api/logs', require('./routes/logs'));
 app.use('/api/tags', require('./routes/tags'));
 app.use('/api/profile', require('./routes/profile'));
+app.use('/api/stats', require('./routes/stats'));
 app.use('/api/public', require('./routes/public')); // tanpa login
 
 // Menyajikan aplikasi Flutter Web hasil build (folder api/public)

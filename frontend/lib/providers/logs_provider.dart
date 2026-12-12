@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../models/achievements.dart';
 import '../models/log_entry.dart';
 import '../services/api_service.dart';
 import 'auth_provider.dart';
@@ -11,6 +12,7 @@ class LogsProvider extends ChangeNotifier {
   List<LogEntry> items = [];
   List<String> allTags = [];
   List<String> selectedTags = [];
+  Achievements? achievements; // streak dan lencana milik pemilik
   int total = 0;
   bool loading = false;
   bool loadingMore = false;
@@ -40,6 +42,7 @@ class LogsProvider extends ChangeNotifier {
       items = [];
       selectedTags = [];
       allTags = [];
+      achievements = null;
       total = 0;
     }
     loading = items.isEmpty;
@@ -52,6 +55,7 @@ class LogsProvider extends ChangeNotifier {
           .toList();
       total = data['total'] as int;
       await loadTags();
+      await loadStats();
     } on ApiException catch (e) {
       error = e.message;
     } finally {
@@ -84,6 +88,16 @@ class LogsProvider extends ChangeNotifier {
       allTags = (data as List).map((e) => e['display_name'] as String).toList();
     } on ApiException {
       // daftar tag hanya pelengkap; kegagalannya tidak perlu menghentikan layar
+    }
+  }
+
+  // Streak dan lencana juga pelengkap: jika gagal, kartu pencapaian tidak tampil
+  Future<void> loadStats() async {
+    try {
+      final data = await _call((t) => _auth.api.request('GET', '/stats', token: t));
+      achievements = Achievements.fromJson(Map<String, dynamic>.from(data));
+    } on ApiException {
+      // diabaikan
     }
   }
 
